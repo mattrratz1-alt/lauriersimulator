@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"
+    />
+    <title>Laurier Simulator</title>
+    <meta
+      name="description"
+      content="Explore Wilfrid Laurier University’s Waterloo campus in your browser — map, Street View, passport stamps. Unofficial fan project."
+    />
+    <meta name="theme-color" content="#1a0a24" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%236c2d82'/%3E%3Cpath d='M8 24V9h4.2l3.8 8.2L19.8 9H24v15h-3.6v-8.4L16.8 24h-1.6l-3.6-8.4V24z' fill='%23f0c14a'/%3E%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/styles.css" />
+  </head>
+  <body>
+    <div id="app">
+      <!-- Landing -->
+      <section id="landing" class="screen active">
+        <div class="landing-sky" aria-hidden="true"></div>
+        <div class="landing-shell">
+          <div>
+            <div id="landing-preview" class="landing-map-preview" aria-hidden="true"></div>
+            <div class="brand-card">
+              <div class="brand-mark">WLU</div>
+              <h1>Laurier Simulator</h1>
+              <p class="tagline">
+                Waterloo campus, from the Campus Centre to Lazaridis Hall. Walk it in Street
+                View, stamp your passport, chase the daily challenge.
+              </p>
+              <div class="menu-list">
+                <button id="btn-enter" class="menu-btn primary" type="button">
+                  <span>Make your student card and play</span>
+                  <span class="hint">Enter</span>
+                </button>
+                <button id="btn-settings" class="menu-btn ghost" type="button">
+                  <span>Settings</span>
+                </button>
+                <button id="btn-about" class="menu-btn ghost" type="button">
+                  <span>About &amp; API key</span>
+                </button>
+              </div>
+              <p id="player-count" class="player-count">1 Golden Hawk in the sim so far</p>
+            </div>
+          </div>
+          <div class="landing-side">
+            <div class="daily-banner">
+              <div>
+                <strong>Daily challenge</strong>
+                <p id="daily-text">Find the Golden Hawk feather on campus.</p>
+              </div>
+              <button id="btn-daily-play" class="play" type="button">Play</button>
+            </div>
+            <div>
+              <div class="fact-box">
+                <div class="label">Did you know?</div>
+                <p id="fact-text"></p>
+              </div>
+              <p class="disclaimer">
+                Unofficial fan project, not affiliated with Wilfrid Laurier University.
+                Building locations © OpenStreetMap contributors. Street imagery © Google when
+                an API key is configured.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Play -->
+      <section id="play" class="screen">
+        <div id="street-view" role="application" aria-label="Google Street View"></div>
+        <div id="fallback-map" aria-label="Campus map preview"></div>
+        <div id="campus-map" aria-label="Campus map overlay"></div>
+
+        <div id="api-banner" class="api-banner">
+          Preview mode (no Google Maps API key). Exploring via OpenStreetMap.
+          Add your key in <code>js/config.js</code> — see the README — for in-page Street View.
+          Use <strong>Street View here</strong> on the map to open Google Maps in a new tab.
+        </div>
+
+        <div class="map-toolbar" id="map-toolbar">
+          <input id="map-search" type="search" placeholder="Find a building or place" autocomplete="off" />
+          <button id="btn-sv-here" class="btn ghost" type="button">Street View here</button>
+          <button id="btn-close-map" class="btn gold" type="button">Close map</button>
+          <div id="search-results" class="hidden" style="flex-basis: 100%"></div>
+        </div>
+
+        <div class="hud">
+          <div class="hud-top">
+            <div class="pill"><span class="dot"></span><span id="hud-place">Wilfrid Laurier University</span></div>
+            <div class="chip-row">
+              <span class="pill" id="hud-name">Golden Hawk</span>
+              <button id="btn-missions" class="chip" type="button">Missions</button>
+              <button id="btn-passport" class="chip" type="button">Passport</button>
+              <button id="btn-map" class="chip" type="button">Map</button>
+              <button id="btn-menu" class="chip" type="button">Menu</button>
+            </div>
+          </div>
+
+          <div class="hud-left">
+            <div id="toast-host"></div>
+            <div id="keys" class="keys">
+              <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move</div>
+              <div><kbd>Shift</kbd>+<kbd>A</kbd>/<kbd>D</kbd> turn</div>
+              <div><kbd>M</kbd> map · <kbd>J</kbd> passport · <kbd>Q</kbd> missions</div>
+              <div><kbd>E</kbd> stamp · <kbd>Esc</kbd> menu · <kbd>H</kbd> hide tips</div>
+            </div>
+          </div>
+
+          <div class="hud-right">
+            <div class="minimap" title="Campus minimap">
+              <canvas id="minimap-canvas"></canvas>
+            </div>
+          </div>
+
+          <div id="near-card" class="near-card">
+            <h3 id="near-title"></h3>
+            <p id="near-blurb"></p>
+            <div class="row">
+              <button id="btn-stamp" class="btn gold" type="button">Collect passport stamp</button>
+            </div>
+          </div>
+        </div>
+
+        <aside id="passport-panel" class="side-panel">
+          <h2>Laurier Passport</h2>
+          <p class="sub" id="passport-count">0 / 0 stamps</p>
+          <p class="sub">Walk near each place and press E (or Collect) to stamp. Tap a slot to navigate.</p>
+          <div id="stamp-grid" class="stamp-grid"></div>
+          <div class="modal-actions">
+            <button id="btn-close-passport" class="btn ghost" type="button">Close</button>
+          </div>
+        </aside>
+
+        <aside id="missions-panel" class="side-panel">
+          <h2>Missions</h2>
+          <p class="sub">Story routes, races, hunts, and a daily study circuit.</p>
+          <div class="tabs">
+            <button class="chip active" data-mission-tab="Story" type="button">Story</button>
+            <button class="chip" data-mission-tab="Races" type="button">Races</button>
+            <button class="chip" data-mission-tab="Hunts" type="button">Hunts</button>
+            <button class="chip" data-mission-tab="Daily" type="button">Daily</button>
+          </div>
+          <div id="mission-list"></div>
+          <div class="modal-actions">
+            <button id="btn-close-missions" class="btn ghost" type="button">Close</button>
+          </div>
+        </aside>
+
+        <div id="pause-menu" class="pause-menu">
+          <div class="pause-card">
+            <h2>Paused</h2>
+            <div class="menu-list">
+              <button id="btn-resume" class="menu-btn primary" type="button">Resume</button>
+              <button id="btn-open-card" class="menu-btn ghost" type="button">Student card</button>
+              <button id="btn-exit-menu" class="menu-btn ghost" type="button">Back to title</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Modals -->
+      <div id="student-card-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+        <div class="modal">
+          <h2>Student card</h2>
+          <p class="sub">Name your Hawk and pick a faculty. Saved on this device only.</p>
+          <div class="field">
+            <label for="card-name">Preferred name</label>
+            <input id="card-name" maxlength="32" placeholder="e.g. Alex" />
+          </div>
+          <div class="field">
+            <label for="card-faculty">Faculty or program</label>
+            <select id="card-faculty"></select>
+          </div>
+          <div class="field">
+            <label>Accent colour</label>
+            <div class="swatch-row">
+              <button class="swatch active" data-color="#e0a820" style="background:#e0a820" type="button" aria-label="Gold"></button>
+              <button class="swatch" data-color="#f7f0e6" style="background:#f7f0e6" type="button" aria-label="Cream"></button>
+              <button class="swatch" data-color="#8b3f9e" style="background:#8b3f9e" type="button" aria-label="Purple"></button>
+              <button class="swatch" data-color="#4fc3f7" style="background:#4fc3f7" type="button" aria-label="Sky"></button>
+              <button class="swatch" data-color="#6fbf73" style="background:#6fbf73" type="button" aria-label="Green"></button>
+            </div>
+          </div>
+          <div class="modal-actions">
+            <button id="btn-save-card" class="btn gold" type="button">Save card and play</button>
+            <button id="btn-cancel-card" class="btn ghost" type="button">Cancel</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="settings-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+        <div class="modal">
+          <h2>Settings</h2>
+          <p class="sub">Preferences stay in localStorage on this browser.</p>
+          <div class="field">
+            <label><input id="set-keys" type="checkbox" checked /> Show on-screen key tips</label>
+          </div>
+          <div class="field">
+            <label><input id="set-names" type="checkbox" checked /> Prefer building names in HUD</label>
+          </div>
+          <div class="modal-actions">
+            <button id="btn-close-settings" class="btn gold" type="button">Done</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="about-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+        <div class="modal">
+          <h2>About</h2>
+          <p class="sub">
+            Inspired by the walkable campus vibe of McMaster Simulator, rebuilt for Laurier as a
+            fully static site using Google Maps / Street View (when configured) and curated Waterloo
+            campus places.
+          </p>
+          <p class="sub">
+            Put your Maps JavaScript API key in <code>js/config.js</code> (copy from
+            <code>js/config.example.js</code>). Restrict the key by HTTP referrer for GitHub Pages
+            and localhost. Without a key, the sim runs in OpenStreetMap preview mode.
+          </p>
+          <div class="modal-actions">
+            <button id="btn-close-about" class="btn gold" type="button">Close</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="js/config.js"></script>
+    <script src="js/data/campus.js"></script>
+    <script src="js/storage.js"></script>
+    <script src="js/geo.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/maps.js"></script>
+    <script src="js/app.js"></script>
+  </body>
+</html>
